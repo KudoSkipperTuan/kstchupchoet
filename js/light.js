@@ -1,8 +1,10 @@
-/* Phòng đèn: khối mặt là một bản đồ độ cao, bóng đổ được dò tia thật.
+/* Phòng đèn: dùng nhân vật 3D (doll.js). Máy không có WebGL2 thì dùng bản vẽ dưới đây.
+   Khối mặt là một bản đồ độ cao, bóng đổ được dò tia thật.
    Ánh sáng tính ở cỡ nhỏ rồi làm mềm, sau đó nhân lên bản vẽ nét gấp đôi. */
 (function () {
   'use strict';
   const W = 230, H = 290, N = W * H, SC = 100, OW = W * 2, OH = H * 2; // 100 px = 1 đơn vị
+  function flat() {
   const FS = .78, CX = W / 2, CY = 124, k0 = FS / .122;
   const pic = document.createElement('canvas'); pic.width = OW; pic.height = OH;
   const pc = pic.getContext('2d', { willReadFrequently: true }); pc.setTransform(k0 * 2, 0, 0, k0 * 2, CX * 2, (CY + 203 * k0) * 2); window.FIG.model(pc);
@@ -61,6 +63,13 @@
       for (let c = 0; c < 3; c++) D[o + c] = q(bg * bt[c] * (1 - a) + (a ? (sm(c) * AL[k * 3 + c] + s) * a : 0)); D[o + 3] = 255;
     }
     ctx.putImageData(im, 0, 0);
+  }
+  return render; }
+  let old;
+  function render(cv, p, fast) {
+    const d = window.DOLL; if (!d || !d.ok) return (old = old || flat())(cv, p, fast);
+    if (!d.ready) { if (!cv.waiting) { cv.waiting = true; d.when(() => { cv.waiting = false; if (cv.isConnected) render(cv, cv.want, false); }); } cv.want = Object.assign({}, p); const x = cv.getContext('2d'); x.fillStyle = '#4a4450'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#fff'; x.font = '600 26px Roboto, Arial, sans-serif'; x.textAlign = 'center'; x.fillText('Đang dựng nhân vật…', cv.width / 2, cv.height / 2); return; }
+    d.lab(cv, p, fast);
   }
   const PRE = [
     { n: 'Rembrandt', az: 48, el: 42, soft: .35, refl: 'none', d: 'Đèn lệch 45–50 độ, cao 40 độ. Có tam giác sáng nhỏ ở má tối. Hợp chân dung có chiều sâu, nghệ nhân, người lớn tuổi.' },

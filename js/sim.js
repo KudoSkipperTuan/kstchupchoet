@@ -46,7 +46,7 @@
   function motion(buf, px) { const r = Math.min(220, Math.round(px / 2)); if (r < 1) return; box(buf, tmp, r, true); buf.set(tmp); }
 
   /* ---- vẽ các lớp, đơn vị mét, gốc ở mặt đất ---- */
-  const CAMY = 1.38;
+  let CAMY = 1.38; // tầm mắt nhân vật
   function world(p) { cx.setTransform(p, 0, 0, -p, W / 2, H / 2 + CAMY * p); }
   const E = (x, y, a, b, c, rot = 0) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, a, b, rot, 0, 7); cx.fill(); };
   const R = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); };
@@ -78,7 +78,7 @@
     [[-1.9, 3.1], [-.65, 2.85], [.75, 2.9], [2, 3.15]].forEach(([x, y], i) => { E(x, y, .19, .18, ['#d8402c', '#e3a93a', '#d8402c', '#3f8a7a'][i]); R(x - .01, y - .42, .02, .25, '#c9a227'); });
   }
   function paintPerson(p) { const k = 1.64 / 220; cx.setTransform(p * k, 0, 0, p * k, W / 2, H / 2 + CAMY * p); window.FIG.model(cx); }
-  function paintFg(p) { world(p); for (let i = 0; i < 6; i++) { cx.save(); cx.translate(-.3 + i * .022, 1.18 + i * .055); cx.rotate(-.5 + i * .33); E(.05, 0, .075, .02, i % 2 ? '#4f8a45' : '#6aa352'); cx.restore(); } E(-.19, 1.27, .03, .028, '#e4576a'); E(-.24, 1.42, .026, .025, '#e4576a'); }
+  function paintFg(p) { world(p); cx.translate(0, CAMY - 1.38); for (let i = 0; i < 6; i++) { cx.save(); cx.translate(-.3 + i * .022, 1.18 + i * .055); cx.rotate(-.5 + i * .33); E(.05, 0, .075, .02, i % 2 ? '#4f8a45' : '#6aa352'); cx.restore(); } E(-.19, 1.27, .03, .028, '#e4576a'); E(-.24, 1.42, .026, .025, '#e4576a'); }
 
   const LIGHTS = {
     long: Array.from({ length: 34 }, (_, i) => ({ x: (((i * 73) % 190) / 190 - .5) * (8 + (i * 5) % 14) * (i % 3 ? .5 : 1.3), y: 1.1 + ((i * 41) % 34) / 10, d: 6 + (i * 5) % 14, c: [[9, 3, .8], [9, 5.5, 1.6], [7, 2, .7], [3, 6, 4]][i % 4] })),
@@ -114,9 +114,10 @@
     const s = SCN[st.scn], se = SENSOR[st.sensor], o = solve(st), fl = flashE(st, o), pxmm = H / se.h, ppm = (d) => st.mm / (d * se.h) * H;
     const coc = (D) => (st.mm / o.f) * Math.abs(st.d - D) / D * st.mm / (st.d * 1000 - st.mm) * pxmm; // đường kính vòng nhoè, px
     const inside = st.scn === 'chua', Dt = st.d + (inside ? 9 : 26), Dm = st.d + (inside ? 4 : 7);
+    const D3 = window.DOLL && window.DOLL.ok ? window.DOLL : null, lay = D3 && D3.layers(W, H, st, s, st.mm / se.h * H); CAMY = D3 ? D3.EYE : 1.38;
     paintFar(s, ppm(900), st.scn); paintTemple(s, ppm(Dt), st.scn); grab(bg); defocus(bg, coc(Dt));
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); paintMid(s, ppm(Dm), st.scn); grab(mid); defocus(mid, coc(Dm));
-    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); paintPerson(ppm(st.d)); grab(sub); motion(sub, st.act * o.t * ppm(st.d));
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); if (!D3) { paintPerson(ppm(st.d)); grab(sub); motion(sub, st.act * o.t * ppm(st.d)); }
     if (st.fore) { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); paintFg(ppm(.55)); grab(fg); defocus(fg, coc(.55)); }
     for (let i = 0; i < N * 4; i += 4) { const a = 1 - mid[i + 3]; for (let c = 0; c < 3; c++) bg[i + c] = bg[i + c] * a + mid[i + c]; }
 
@@ -131,8 +132,11 @@
       for (let q = 0; q < n; q++) { const X = X0 + (n > 1 ? tr * q / n - tr / 2 : 0); if (X < -r || X > W + r) continue; const kk = k / Math.sqrt(n) * 2.4; for (let y = Math.max(0, Math.floor(Y0 - r)); y <= Math.min(H - 1, Y0 + r); y++) for (let x = Math.max(0, Math.floor(X - r)); x <= Math.min(W - 1, X + r); x++) { const q2 = ((x - X) ** 2 + (y - Y0) ** 2) / (r * r); if (q2 <= 1) { const e = kk * (r > 3 ? .75 + .5 * q2 : 1), i = (y * W + x) * 4; for (let c = 0; c < 3; c++) bg[i + c] += L.c[c] * e * amb * .16 * (c === 2 ? 1 / Math.max(.3, ww[2]) : c ? 1 : 1 / ww[0]); } } }
     }
     const pd = ppm(st.d), subA = Math.pow(2, s.sub), rf = { none: 0, white: .15, silver: .33, gold: .3, black: -.16 }[st.refl], rc = st.refl === 'gold' ? [1.25, 1, .55] : [1, 1, 1], shift = Math.max(1, Math.round(pd * .0045)) * 4;
+    if (D3) { // nhân vật 3D: cộng ánh sáng cảnh và flash rồi mới làm nhoè theo chuyển động
+      if (lay) { const A = lay.amb, B = lay.fl; for (let i = 0, y = 0; y < H; y++) { const fOn = B && y < cut ? 1 : 0; for (let x = 0; x < W; x++, i += 4) { for (let c = 0; c < 3; c++) sub[i + c] = A[i + c] * ga[c] + (fOn ? B[i + c] * gf[c] : 0); sub[i + 3] = A[i + 3]; } } motion(sub, st.act * o.t * ppm(st.d)); } else sub.fill(0);
+    }
     for (let y = 0; y < H; y++) { const fOn = y < cut ? 1 : 0; for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, a = sub[i + 3]; if (a > 0) {
+      const i = (y * W + x) * 4, a = sub[i + 3]; if (D3) { if (a > 0) for (let c = 0; c < 3; c++) bg[i + c] = bg[i + c] * (1 - a) + sub[i + c]; } else if (a > 0) {
         const wy = CAMY - (y - H / 2) / pd, half = wy > 1.41 ? .075 : .2, u = Math.max(-1, Math.min(1, (x - W / 2) / pd / half));
         const lit = .5 + .5 * Math.max(-1, Math.min(1, u * s.dir * 2.1 + .15)), am = subA * (s.shade + (1.08 - s.shade) * lit);
         const fill = rf >= 0 ? rf * (1 - lit * .6) * (s.rim ? .9 : .6 + .4 * s.shade) : rf * (1 - lit), fm = st.flash === 'soft' ? .32 + .8 * Math.max(0, Math.min(1, .55 - u * .62)) : st.flash === 'direct' ? 1.05 - .22 * u * u : .92 - .1 * u * u;

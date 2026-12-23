@@ -147,7 +147,7 @@ window.PHOTOS = {
     "dinh": {"artist":"Bùi Thụy Đào Nguyên","lic":"CC BY-SA 3.0","licurl":"https://creativecommons.org/licenses/by-sa/3.0","page":"https://commons.wikimedia.org/wiki/File:Dinh_mong_phu.jpg"},
     "thac": {"artist":"Y Kpia Mlo","lic":"CC BY-SA 3.0","licurl":"https://creativecommons.org/licenses/by-sa/3.0","page":"https://commons.wikimedia.org/wiki/File:Dray_nur_waterfall.jpg"},
     "cuoi": {"artist":"Phương Huy","lic":"Public domain","licurl":null,"page":"https://commons.wikimedia.org/wiki/File:N%E1%BA%A1p_t%C3%A0i_(s%C3%ADnh_l%E1%BB%85)_2014.JPG"},
-    "sanpham": {"artist":"Daderot","lic":"CC0","licurl":"http://creativecommons.org/publicdomain/zero/1.0/deed.en","page":"https://commons.wikimedia.org/wiki/File:Basket_made_of_varnished_and_closely-fitted_bamboo,_Nam_Dinh_province_-_Vietnam_National_Museum_of_Fine_Arts_-_Hanoi,_Vietnam_-_DSC05247.JPG"},
+    "sanpham": {"artist":"Daderot","lic":"CC0","licurl":"https://creativecommons.org/publicdomain/zero/1.0/deed.en","page":"https://commons.wikimedia.org/wiki/File:Basket_made_of_varnished_and_closely-fitted_bamboo,_Nam_Dinh_province_-_Vietnam_National_Museum_of_Fine_Arts_-_Hanoi,_Vietnam_-_DSC05247.JPG"},
     "thethao": {"artist":"trinhdalat","lic":"CC BY-SA 3.0","licurl":"https://creativecommons.org/licenses/by-sa/3.0","page":"https://commons.wikimedia.org/wiki/File:Tranh_tai.jpeg"},
-    "dongvat": {"artist":"Dinkum","lic":"CC0","licurl":"http://creativecommons.org/publicdomain/zero/1.0/deed.en","page":"https://commons.wikimedia.org/wiki/File:Buffalo_in_Vietnam.jpg"}
+    "dongvat": {"artist":"Dinkum","lic":"CC0","licurl":"https://creativecommons.org/publicdomain/zero/1.0/deed.en","page":"https://commons.wikimedia.org/wiki/File:Buffalo_in_Vietnam.jpg"}
 };

@@ -8,7 +8,8 @@
   const topic = (id) => T.find((t) => t.id === id);
   const shot = (t, i) => { const a = t.shots[i]; return { n: a[0], c: a[1], g: a[2], m: a[3], f: a[4], s: a[5], how: a[6], at: a[7], id: t.id + '.' + i }; };
   const phone = (f) => f <= 13 ? '0.5x' : f <= 24 ? '1x' : f <= 35 ? '2x' : f <= 90 ? '3x' : '5x';
-  let list = store.get('ks-list', []), done = store.get('ks-done', {}), kit = store.get('ks-kit', {});
+  const okId = (x) => typeof x === 'string' && /^[a-z]+\.\d+$/.test(x), arr = store.get('ks-list', []);
+  let list = (Array.isArray(arr) ? arr : []).filter(okId), done = store.get('ks-done', {}) || {}, kit = store.get('ks-kit', {}) || {};
 
   /* ---------- Khung ngắm ---------- */
   const vb = (b) => b.join(' ');
@@ -86,6 +87,11 @@
     if (at != null) { const el = $('#shot-' + at); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('hit'); return true; } }
   }
 
+  /* ---------- Chọn nhân vật ---------- */
+  const DL = window.DOLL; if (DL) DL.cur = +store.get('ks-nv', 0) || 0;
+  const who = () => DL && DL.ok ? seg('nv', 'Nhân vật', DL.LIST.map((c, i) => [i, c.n]), DL.cur) : '';
+  const pick = (after) => $$('[data-g=nv] button').forEach((b) => b.onclick = () => { DL.cur = +b.dataset.v; store.set('ks-nv', DL.cur); $$('[data-g=nv] button').forEach((x) => x.setAttribute('aria-pressed', x === b)); after(); });
+
   /* ---------- Mô phỏng ---------- */
   let st = Object.assign({}, SIM.DEF);
   const MIS = [
@@ -103,11 +109,11 @@
   const start = (scn) => { const ev = SIM.SCN[scn].ev, dim = ev < 9, fi = dim ? 2 : 4, ii = dim ? 4 : 0; return { fi, ii, ti: SIM.near(SIM.T, SIM.F[fi] ** 2 / 2 ** (ev + Math.log2(SIM.ISO[ii] / 100))) }; }; // đo sáng đúng khi mở cảnh
   function simPage(scn) {
     mis = -1;
-    if (scn && SIM.SCN[scn]) st = Object.assign({}, SIM.DEF, { scn, kwb: Math.round((scn === 'chieu' ? 5600 : SIM.SCN[scn].k) / 200) * 200, ...start(scn) });
+    if (scn && Object.hasOwn(SIM.SCN, scn)) st = Object.assign({}, SIM.DEF, { scn, kwb: Math.round((scn === 'chieu' ? 5600 : SIM.SCN[scn].k) / 200) * 200, ...start(scn) });
     main.innerHTML = `<h1>Mô phỏng máy ảnh</h1><p class="lead">Xoay từng thông số và xem ảnh thay đổi. Nền mờ, góc nhìn và phơi sáng được tính theo công thức quang học thật, cho lens và cảm biến bạn chọn.</p>
     <div class="sim"><div class="view"><div class="scr"><canvas id="cv" width="${SIM.W}" height="${SIM.H}" role="img" aria-label="Ảnh mô phỏng với thông số hiện tại"></canvas><span class="fr"></span><div class="lcd" id="lcd"><button type="button" data-q="mode" aria-label="Đổi chế độ chụp"></button>${[['ti', 'Tốc độ'], ['fi', 'Khẩu độ'], ['ii', 'ISO'], ['kwb', 'Nhiệt độ màu'], ['mm', 'Tiêu cự'], ['d', 'Khoảng cách']].map(([k, n]) => `<button type="button" data-q="${k}" aria-expanded="false" title="${n}: bấm để chọn, kéo ngang để đổi"></button>`).join('')}<button type="button" class="ev" data-q="ec" aria-expanded="false" title="Bù sáng"><span class="mt"><i></i></span><span id="evt"></span></button></div><div class="dial" id="dial" hidden></div></div><p class="hint tipq">Bấm một thông số dưới ảnh để chọn giá trị, hoặc kéo ngang ngay trên nó.</p>
       <div class="under"><canvas id="hs" width="192" height="54" role="img" aria-label="Biểu đồ sáng"></canvas><dl id="facts"></dl></div><ul id="adv" aria-live="polite"></ul></div>
-      <div class="panel">${seg('scn', 'Cảnh', Object.entries(SIM.SCN).map(([k, v]) => [k, v.n]), st.scn)}${seg('mode', 'Chế độ chụp', [['P', 'P'], ['A', 'A'], ['S', 'S'], ['M', 'M']], st.mode)}
+      <div class="panel">${who()}${seg('scn', 'Cảnh', Object.entries(SIM.SCN).map(([k, v]) => [k, v.n]), st.scn)}${seg('mode', 'Chế độ chụp', [['P', 'P'], ['A', 'A'], ['S', 'S'], ['M', 'M']], st.mode)}
       ${rng('fi', 'Khẩu độ', SIM.F, st.fi, (v) => 'f/' + v)}${rng('ti', 'Tốc độ', SIM.T, st.ti, SIM.ts)}${rng('ii', 'ISO', SIM.ISO, st.ii, (v) => v)}${rng('ec', 'Bù sáng', EC, 4, (v) => (v > 0 ? '+' : '') + v + ' EV')}
       ${rng('mm', 'Tiêu cự', SIM.MM, SIM.MM.indexOf(st.mm), (v) => v + 'mm')}${rng('d', 'Khoảng cách', DIST, SIM.near(DIST, st.d), (v) => v + ' m')}${rng('kwb', 'Nhiệt độ màu', KS, Math.round((st.kwb - 2000) / 200), (v) => v + 'K')}
       <label class="ck"><input type="checkbox" id="keep"> Giữ người cùng cỡ khi đổi tiêu cự</label>
@@ -119,7 +125,7 @@
     function put() { // đưa trạng thái lên các nút
       const o = SIM.solve(st), show = { fi: SIM.near(SIM.F, o.f), ti: SIM.near(SIM.T, o.t), ii: SIM.near(SIM.ISO, o.iso), ec: EC.indexOf(st.ec), mm: SIM.MM.indexOf(st.mm), d: SIM.near(DIST, st.d), kwb: Math.round((st.kwb - 2000) / 200), power: st.power };
       const lock = { fi: 'SP', ti: 'AP', ii: 'P', ec: 'M' }; for (const k in V) { const c = $(`[data-c=${k}]`), n = $('input', c); n.value = show[k]; $('output', c).textContent = FM[k](k === 'd' ? st.d : V[k][show[k]]); n.disabled = (lock[k] || '').includes(st.mode) || (k === 'ii' && st.autoIso && st.mode === 'M') || (k === 'power' && (st.ttl || st.flash === 'off')); c.classList.toggle('auto', n.disabled); n.setAttribute('aria-valuetext', $('output', c).textContent); }
-      $$('[data-g]').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(st[g.dataset.g]) === b.dataset.v))); $$('[data-b]').forEach((b) => b.checked = !!st[b.dataset.b]);
+      $$('[data-g]:not([data-g=nv])').forEach((g) => $$('button', g).forEach((b) => b.setAttribute('aria-pressed', String(st[g.dataset.g]) === b.dataset.v))); $$('[data-b]').forEach((b) => b.checked = !!st[b.dataset.b]);
     }
     function draw() {
       if (!$('#cv')) return; const r = SIM.render(st, $('#cv'), $('#hs')), o = r.o, I = r.inf, m = (v) => v === Infinity ? 'vô cực' : v < 1 ? Math.round(v * 100) + ' cm' : (Math.round(v * 10) / 10) + ' m';
@@ -141,36 +147,39 @@
       b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); if (free(k)) turn(k, +inp(k).value + d); } };
       b.addEventListener('wheel', (e) => { e.preventDefault(); if (!inp(k).disabled) turn(k, +inp(k).value + (e.deltaY < 0 ? 1 : -1)); }, { passive: false }); });
     $$('[data-c] input').forEach((n) => n.oninput = () => { const k = n.closest('[data-c]').dataset.c, v = V[k][+n.value]; if (k === 'mm') { if ($('#keep').checked) st.d = Math.max(.5, Math.min(60, st.d * v / st.mm)); st.mm = v; } else st[k] = ['fi', 'ti', 'ii', 'power'].includes(k) ? +n.value : v; put(); queue(); });
-    $$('[data-g] button').forEach((b) => b.onclick = () => { const k = b.closest('[data-g]').dataset.g, o = SIM.solve(st); if (k === 'mode') { st.fi = SIM.near(SIM.F, o.f); st.ti = SIM.near(SIM.T, o.t); st.ii = SIM.near(SIM.ISO, o.iso); if (b.dataset.v === 'M') st.ec = 0; } st[k] = ['nd', 'act'].includes(k) ? +b.dataset.v : b.dataset.v; if (k === 'scn' && mis < 0) Object.assign(st, start(st.scn)); put(); queue(); });
+    $$('[data-g]:not([data-g=nv]) button').forEach((b) => b.onclick = () => { const k = b.closest('[data-g]').dataset.g, o = SIM.solve(st); if (k === 'mode') { st.fi = SIM.near(SIM.F, o.f); st.ti = SIM.near(SIM.T, o.t); st.ii = SIM.near(SIM.ISO, o.iso); if (b.dataset.v === 'M') st.ec = 0; } st[k] = ['nd', 'act'].includes(k) ? +b.dataset.v : b.dataset.v; if (k === 'scn' && mis < 0) Object.assign(st, start(st.scn)); put(); queue(); });
     $$('[data-b]').forEach((b) => b.onchange = () => { st[b.dataset.b] = b.checked; put(); queue(); });
     $$('[data-mi]').forEach((b) => b.onclick = () => { mis = +b.dataset.mi; st = Object.assign({}, SIM.DEF, MIS[mis].set); $$('[data-mi]').forEach((x) => x.setAttribute('aria-pressed', x === b)); put(); queue(); $('.sim').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); });
-    put(); draw();
+    const load = () => { queue(); if (DL && DL.ok && !DL.ready) DL.when(queue); }; pick(load); put(); draw(); if (DL && DL.ok && !DL.ready) DL.when(queue);
   }
 
   /* ---------- Phòng đèn ---------- */
   let L = Object.assign({}, LT.DEF);
   function lightPage() {
-    main.innerHTML = `<h1>Phòng đèn</h1><p class="lead">Kéo chấm đèn quanh nhân vật. Bóng trên mặt được tính theo hướng đèn, nên bạn thấy đúng thứ sẽ xảy ra khi đánh đèn thật.</p>
+    main.innerHTML = `<h1>Phòng đèn</h1><p class="lead">Kéo chấm đèn quanh nhân vật${DL && DL.ok ? ', kéo ngang trên ảnh để xoay nhân vật' : ''}. Bóng trên mặt được tính theo hướng đèn, nên bạn thấy đúng thứ sẽ xảy ra khi đánh đèn thật.</p>
     <div class="lab"><canvas id="lc" width="${LT.W}" height="${LT.H}" role="img" aria-label="Khuôn mặt dưới ánh đèn hiện tại"></canvas>
       <div><svg id="lp" viewBox="-130 -120 260 250" role="img" aria-label="Sơ đồ đèn nhìn từ trên xuống"><circle r="92" class="ring"/><g id="lbeam"></g><circle r="20" class="subj"/><path d="M-5 19L0 28L5 19Z" class="subj"/><g id="lrefl"></g><g transform="translate(0 112)"><rect x="-14" y="-7" width="28" height="17" rx="3" class="cam"/><rect x="-6" y="-14" width="12" height="8" class="cam"/></g><g id="lamp" tabindex="0" role="slider" aria-label="Góc đèn" aria-valuemin="-180" aria-valuemax="180"><circle r="24" fill="transparent"/><circle r="13" class="lamp"/></g></svg><p class="hint">Kéo chấm vàng, hoặc chọn nó rồi dùng phím mũi tên.</p></div>
-      <div class="panel" id="lpan">${[['az', 'Hướng đèn', -180, 180, 1, '°'], ['el', 'Độ cao', -40, 80, 1, '°'], ['soft', 'Độ mềm', 0, 1, .05, ''], ['pow', 'Công suất', .25, 2, .05, ''], ['k', 'Màu đèn', 2600, 8000, 100, 'K'], ['wb', 'WB trên máy', 2600, 8000, 100, 'K'], ['amb', 'Sáng môi trường', 0, 4, .1, '']].map(([k, n, a, b, s]) => `<div class="ctl" data-l="${k}"><label for="l-${k}">${n}</label><output></output><input id="l-${k}" type="range" min="${a}" max="${b}" step="${s}"></div>`).join('')}
-      ${seg('refl', 'Tấm hắt', [['none', 'Không'], ['white', 'Trắng'], ['silver', 'Bạc'], ['gold', 'Vàng'], ['black', 'Đen']], L.refl)}<div class="cks"><label class="ck"><input type="checkbox" data-lb="under"> Hắt từ dưới cằm</label><label class="ck"><input type="checkbox" data-lb="rim"> Thêm đèn ven</label></div></div></div>
+      <div class="panel" id="lpan">${who()}${[['az', 'Hướng đèn', -180, 180, 1, '°'], ['el', 'Độ cao', -40, 80, 1, '°'], ['soft', 'Độ mềm', 0, 1, .05, ''], ['pow', 'Công suất', .25, 2, .05, ''], ['k', 'Màu đèn', 2600, 8000, 100, 'K'], ['wb', 'WB trên máy', 2600, 8000, 100, 'K'], ['amb', 'Sáng môi trường', 0, 4, .1, '']].map(([k, n, a, b, s]) => `<div class="ctl" data-l="${k}"><label for="l-${k}">${n}</label><output></output><input id="l-${k}" type="range" min="${a}" max="${b}" step="${s}"></div>`).join('')}
+      ${seg('refl', 'Tấm hắt', [['none', 'Không'], ['white', 'Trắng'], ['silver', 'Bạc'], ['gold', 'Vàng'], ['black', 'Đen']], L.refl)}<div class="cks"><label class="ck"><input type="checkbox" data-lb="under"> Hắt từ dưới cằm</label><label class="ck"><input type="checkbox" data-lb="rim"> Thêm đèn ven</label>${DL && DL.ok ? '<label class="ck" id="hat"><input type="checkbox" data-lb="hat"> Đội mũ (mũ che bớt đèn)</label>' : ''}</div></div></div>
     <h2>Kiểu đánh đèn</h2><div class="pre">${LT.PRE.map((p, i) => `<button data-p="${i}" aria-pressed="false"><canvas width="${LT.W}" height="${LT.H}" aria-hidden="true"></canvas><b>${p.n}</b><span>${p.d}</span></button>`).join('')}</div>
-    <section class="prose">${window.KNOW.find((k) => k.id === 'flash').h}</section>`;
+    <section class="prose">${window.KNOW.find((k) => k.id === 'flash').h.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>')}</section>`;
     let raf, idle; const fm = { az: (v) => v === 0 ? 'chính diện' : Math.abs(v) + '° ' + (v > 0 ? 'phải' : 'trái'), el: (v) => v + '°', soft: (v) => v < .15 ? 'gắt' : v < .5 ? 'vừa' : 'mềm', pow: (v) => (v >= 1 ? '+' : '') + Math.log2(v).toFixed(1) + ' EV', k: (v) => v + 'K', wb: (v) => v + 'K', amb: (v) => v < .3 ? 'tối' : v < 1.8 ? 'ít' : 'nhiều' };
     const upd = () => {
-      Object.keys(fm).forEach((k) => { const c = $(`[data-l=${k}]`); $('input', c).value = L[k]; $('output', c).textContent = fm[k](L[k]); }); $$('#lpan [data-g] button').forEach((b) => b.setAttribute('aria-pressed', L.refl === b.dataset.v)); $$('[data-lb]').forEach((b) => b.checked = L[b.dataset.lb]);
+      Object.keys(fm).forEach((k) => { const c = $(`[data-l=${k}]`); $('input', c).value = L[k]; $('output', c).textContent = fm[k](L[k]); }); $$('#lpan [data-g=refl] button').forEach((b) => b.setAttribute('aria-pressed', L.refl === b.dataset.v)); $$('[data-lb]').forEach((b) => b.checked = L[b.dataset.lb]);
       const a = L.az * Math.PI / 180, x = Math.sin(a) * 92, y = Math.cos(a) * 92, lamp = $('#lamp'); lamp.setAttribute('transform', `translate(${x} ${y})`); lamp.setAttribute('aria-valuenow', L.az); lamp.setAttribute('aria-valuetext', fm.az(L.az));
       const w = 6 + L.soft * 26, px = Math.cos(a), py = -Math.sin(a); $('#lbeam').innerHTML = `<path class="beam" d="M${x + px * w} ${y + py * w}L${px * 22} ${py * 22}L${-px * 22} ${-py * 22}L${x - px * w} ${y - py * w}Z"/><path class="sbx" d="M${x + px * w} ${y + py * w}L${x - px * w} ${y - py * w}"/>`;
       const ra = (L.under ? 0 : L.az > 0 ? -62 : 62) * Math.PI / 180, rx = Math.sin(ra) * 52, ry = Math.cos(ra) * 52, qx = Math.cos(ra) * 24, qy = -Math.sin(ra) * 24; $('#lrefl').innerHTML = L.refl === 'none' ? '' : `<path class="rf ${L.refl}" d="M${rx - qx} ${ry - qy}L${rx + qx} ${ry + qy}"/>`;
       cancelAnimationFrame(raf); clearTimeout(idle); raf = requestAnimationFrame(() => { const c = $('#lc'); if (!c) return; LT.render(c, L, true); idle = setTimeout(() => $('#lc') && LT.render($('#lc'), L), 140); });
     };
     const un = () => $$('[data-p]').forEach((b) => b.setAttribute('aria-pressed', false));
-    $$('[data-l] input').forEach((n) => n.oninput = () => { L[n.closest('[data-l]').dataset.l] = +n.value; un(); upd(); }); $$('#lpan [data-g] button').forEach((b) => b.onclick = () => { L.refl = b.dataset.v; un(); upd(); }); $$('[data-lb]').forEach((b) => b.onchange = () => { L[b.dataset.lb] = b.checked; un(); upd(); });
+    $$('[data-l] input').forEach((n) => n.oninput = () => { L[n.closest('[data-l]').dataset.l] = +n.value; un(); upd(); }); $$('#lpan [data-g=refl] button').forEach((b) => b.onclick = () => { L.refl = b.dataset.v; un(); upd(); }); $$('[data-lb]').forEach((b) => b.onchange = () => { L[b.dataset.lb] = b.checked; un(); upd(); });
     const svg = $('#lp'), lamp = $('#lamp'); const mv = (e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); L.az = Math.round(Math.atan2(p.x, p.y) * 180 / Math.PI); un(); upd(); };
     lamp.onpointerdown = (e) => { e.preventDefault(); lamp.focus(); lamp.setPointerCapture(e.pointerId); lamp.onpointermove = mv; }; lamp.onpointerup = lamp.onpointercancel = () => lamp.onpointermove = null; lamp.onkeydown = (e) => { const d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 }[e.key]; if (!d) return; e.preventDefault(); L.az = ((L.az + d + 540) % 360) - 180; un(); upd(); };
-    $$('[data-p]').forEach((b, i) => { b.onclick = () => { const p = LT.PRE[i]; L = Object.assign({}, LT.DEF, p); un(); b.setAttribute('aria-pressed', true); upd(); $('.lab').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); }; setTimeout(() => b.isConnected && LT.render($('canvas', b), Object.assign({}, LT.DEF, LT.PRE[i])), 60 + i * 50); });
-    upd();
+    $$('[data-p]').forEach((b, i) => { b.onclick = () => { const p = LT.PRE[i]; L = Object.assign({}, LT.DEF, p, { hat: L.hat, turn: L.turn }); un(); b.setAttribute('aria-pressed', true); upd(); $('.lab').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); }; });
+    const thumbs = () => $$('[data-p]').forEach((b, i) => setTimeout(() => b.isConnected && LT.render($('canvas', b), Object.assign({}, LT.DEF, LT.PRE[i])), 60 + i * 50));
+    const hatOn = () => { const h = $('#hat'); if (h) h.hidden = !DL.LIST[DL.cur].hat; }; pick(() => { L.turn = 0; hatOn(); upd(); thumbs(); }); hatOn();
+    if (DL && DL.ok) { const c = $('#lc'); let x0 = null, t0 = 0; c.classList.add('turn'); c.onpointerdown = (e) => { x0 = e.clientX; t0 = L.turn || 0; c.setPointerCapture(e.pointerId); }; c.onpointermove = (e) => { if (x0 !== null) { L.turn = t0 - (e.clientX - x0) * .01; upd(); } }; c.onpointerup = c.onpointercancel = () => { x0 = null; }; }
+    thumbs(); upd();
   }
 
   /* ---------- Kiến thức ---------- */
@@ -206,12 +215,13 @@
 
   document.addEventListener('click', (e) => { const p = e.target.closest('[data-play]'); if (p) return play(p); const s = e.target.closest('[data-save]'); if (s) { const id = s.dataset.save; if (saved(id)) { list = list.filter((x) => x !== id); toast('Đã bỏ khỏi bảng quay'); } else { list.push(id); toast('Đã thêm vào bảng quay'); } save(); sync(s); } });
   function route(ev) {
-    const [, a = '', b, c] = decodeURIComponent(location.hash).split('/'); const pages = { '': home, 'chu-de': () => topicPage(b, c), 'mo-phong': () => simPage(b), 'phong-den': lightPage, 'kien-thuc': () => knowPage(b), 'phong-cach': stylePage, 'bang-quay': listPage };
-    const kept = (pages[a] || home)(); $$('#nav a').forEach((l) => { const on = l.getAttribute('href') === '#/' + (a === 'chu-de' ? '' : a); if (on) { l.setAttribute('aria-current', 'page'); const n = $('#nav'); n.scrollLeft = l.offsetLeft - n.offsetLeft - 60; } else l.removeAttribute('aria-current'); });
+    const [, a = '', b, c] = location.hash.split('/').map((x) => /^[a-z0-9-]*$/.test(x) ? x : ''); const pages = { '': home, 'chu-de': () => topicPage(b, c), 'mo-phong': () => simPage(b), 'phong-den': lightPage, 'kien-thuc': () => knowPage(b), 'phong-cach': stylePage, 'bang-quay': listPage };
+    const kept = (Object.hasOwn(pages, a) ? pages[a] : home)(); $$('#nav a').forEach((l) => { const on = l.getAttribute('href') === '#/' + (a === 'chu-de' ? '' : a); if (on) { l.setAttribute('aria-current', 'page'); const n = $('#nav'); n.scrollLeft = l.offsetLeft - n.offsetLeft - 60; } else l.removeAttribute('aria-current'); });
     const h = $('h1', main); document.title = (a && h ? h.textContent + ' | ' : '') + 'Sổ tay cảnh quay'; if (kept !== true) scrollTo(0, 0); if (ev) main.focus({ preventScroll: true });
   }
   const root = document.documentElement, th = store.get('ks-theme', null); if (th) root.dataset.theme = th; const dark = () => root.dataset.theme === 'dark'; const lab = () => $('#theme').textContent = dark() ? 'Nền sáng' : 'Nền tối'; lab();
   $('#theme').onclick = () => { root.dataset.theme = dark() ? 'light' : 'dark'; store.set('ks-theme', root.dataset.theme); lab(); };
+  $('.skip').onclick = (e) => { e.preventDefault(); main.focus(); };
   save(); addEventListener('hashchange', route); route();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
