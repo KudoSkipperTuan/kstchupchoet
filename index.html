@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sổ tay cảnh quay</title>
+<meta name="description" content="Hướng dẫn cảnh quay và chụp ảnh theo chủ đề Việt Nam, kèm mô phỏng máy ảnh và phòng đèn.">
+<meta name="theme-color" content="#1f3f94">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@700;750&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main" onclick="document.getElementById('main').focus();return false">Tới nội dung</a>
+<header class="top">
+  <a class="brand" href="#/">Sổ tay cảnh quay</a>
+  <nav id="nav" aria-label="Trang chính">
+    <a href="#/">Chủ đề</a><a href="#/mo-phong">Mô phỏng máy ảnh</a><a href="#/phong-den">Phòng đèn</a><a href="#/kien-thuc">Thông số</a><a href="#/phong-cach">Phong cách</a><a href="#/bang-quay">Bảng quay<span id="cnt"></span></a>
+  </nav>
+  <button id="theme" type="button">Nền tối</button>
+</header>
+<main id="main" tabindex="-1"><noscript>Trang này cần JavaScript để vẽ cảnh và chạy mô phỏng.</noscript></main>
+<footer>Thông số là điểm bắt đầu, hãy chụp thử rồi chỉnh theo ánh sáng thật. Ảnh chủ đề lấy từ Wikimedia Commons, tên tác giả và giấy phép ghi dưới từng ảnh.</footer>
+<div id="toast" role="status"></div>
+<script src="js/photos.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/topics.js"></script>
+<script src="js/know.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/light.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
