@@ -77,22 +77,7 @@
     if (name !== 'xanh') { R(-9, 2.95 + .7, 18, .02, '#33251d'); }
     [[-1.9, 3.1], [-.65, 2.85], [.75, 2.9], [2, 3.15]].forEach(([x, y], i) => { E(x, y, .19, .18, ['#d8402c', '#e3a93a', '#d8402c', '#3f8a7a'][i]); R(x - .01, y - .42, .02, .25, '#c9a227'); });
   }
-  function paintPerson(p) {
-    world(p); const sk = '#d9a37b', hair = '#241814', ao = '#f1ece2';
-    P(hair, [[-.07, 1.67], [-.165, 1.5, -.13, 1.08], [.12, 1.08], [.165, 1.5, .07, 1.67]]);
-    P('#e9e2d5', [[-.13, .9], [-.17, .05], [.17, .05], [.13, .9]]);
-    P(ao, [[-.05, 1.37], [-.2, 1.33, -.205, 1.24], [-.15, 1.05, -.135, .98], [-.2, .6, -.18, .22], [0, .18, .18, .22], [.2, .6, .135, .98], [.15, 1.05, .205, 1.24], [.2, 1.33, .05, 1.37]]);
-    P(ao, [[-.19, 1.3], [-.27, 1.1, -.24, .84], [-.19, .84], [-.19, 1.05, -.14, 1.18]]); P(ao, [[.19, 1.3], [.27, 1.1, .24, .84], [.19, .84], [.19, 1.05, .14, 1.18]]);
-    E(-.215, .8, .026, .045, sk); E(.215, .8, .026, .045, sk);
-    P('#c98f68', [[-.045, 1.46], [-.045, 1.36], [.045, 1.36], [.045, 1.46]]); P(ao, [[-.06, 1.4], [-.07, 1.33], [.07, 1.33], [.06, 1.4], [0, 1.375, -.06, 1.4]]);
-    P(sk, [[-.082, 1.56], [-.086, 1.47, -.035, 1.425], [0, 1.408, .035, 1.425], [.086, 1.47, .082, 1.56], [.08, 1.66, 0, 1.665], [-.08, 1.66, -.082, 1.56]]);
-    E(-.083, 1.53, .012, .022, sk); E(.083, 1.53, .012, .022, sk);
-    P(hair, [[-.092, 1.53], [-.115, 1.69, 0, 1.695], [.115, 1.69, .092, 1.53], [.075, 1.62, .015, 1.645], [-.06, 1.63, -.092, 1.53]]);
-    [-1, 1].forEach((m) => { E(m * .034, 1.545, .0135, .0065, '#fbf6f0'); E(m * .034, 1.545, .0066, .0066, '#1d120d'); E(m * .034 + .002, 1.5475, .0017, .0017, '#fff'); cx.strokeStyle = '#2b1a13'; cx.lineWidth = .0035; cx.beginPath(); cx.moveTo(m * .018, 1.567); cx.quadraticCurveTo(m * .036, 1.576, m * .054, 1.564); cx.stroke(); cx.lineWidth = .0024; cx.beginPath(); cx.moveTo(m * .02, 1.548); cx.quadraticCurveTo(m * .034, 1.557, m * .05, 1.546); cx.stroke(); });
-    cx.strokeStyle = '#b07652'; cx.lineWidth = .003; cx.beginPath(); cx.moveTo(.004, 1.54); cx.quadraticCurveTo(.007, 1.515, .013, 1.503); cx.quadraticCurveTo(0, 1.494, -.012, 1.502); cx.stroke();
-    P('#b8483c', [[-.026, 1.469], [-.01, 1.478, 0, 1.473], [.01, 1.478, .026, 1.469], [0, 1.447, -.026, 1.469]]);
-    E(-.052, 1.505, .017, .011, 'rgba(214,110,90,.25)'); E(.052, 1.505, .017, .011, 'rgba(214,110,90,.25)');
-  }
+  function paintPerson(p) { const k = 1.64 / 220; cx.setTransform(p * k, 0, 0, p * k, W / 2, H / 2 + CAMY * p); window.FIG.paint(cx, { dress: 1, long: 1, top: '#f1ece2', bot: '#e6dfd2' }); }
   function paintFg(p) { world(p); for (let i = 0; i < 6; i++) { cx.save(); cx.translate(-.3 + i * .022, 1.18 + i * .055); cx.rotate(-.5 + i * .33); E(.05, 0, .075, .02, i % 2 ? '#4f8a45' : '#6aa352'); cx.restore(); } E(-.19, 1.27, .03, .028, '#e4576a'); E(-.24, 1.42, .026, .025, '#e4576a'); }
 
   const LIGHTS = {
@@ -148,10 +133,10 @@
     const pd = ppm(st.d), subA = Math.pow(2, s.sub), rf = { none: 0, white: .15, silver: .33, gold: .3, black: -.16 }[st.refl], rc = st.refl === 'gold' ? [1.25, 1, .55] : [1, 1, 1], shift = Math.max(1, Math.round(pd * .0045)) * 4;
     for (let y = 0; y < H; y++) { const fOn = y < cut ? 1 : 0; for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4, a = sub[i + 3]; if (a > 0) {
-        const wy = CAMY - (y - H / 2) / pd, half = wy > 1.4 ? .088 : .2, u = Math.max(-1, Math.min(1, (x - W / 2) / pd / half));
+        const wy = CAMY - (y - H / 2) / pd, half = wy > 1.41 ? .075 : .2, u = Math.max(-1, Math.min(1, (x - W / 2) / pd / half));
         const lit = .5 + .5 * Math.max(-1, Math.min(1, u * s.dir * 2.1 + .15)), am = subA * (s.shade + (1.08 - s.shade) * lit);
         const fill = rf >= 0 ? rf * (1 - lit * .6) * (s.rim ? .9 : .6 + .4 * s.shade) : rf * (1 - lit), fm = st.flash === 'soft' ? .32 + .8 * Math.max(0, Math.min(1, .55 - u * .62)) : st.flash === 'direct' ? 1.05 - .22 * u * u : .92 - .1 * u * u;
-        const rim = s.rim ? 1.1 * Math.max(0, a - (x > 2 && x < W - 4 ? Math.min(sub[i + 3 - shift] ?? 1, sub[i + 3 + shift] ?? 1) : 1)) : 0;
+        const rim = s.rim ? 1.1 * Math.max(0, a - (x > 2 && x < W - 4 ? Math.min(sub[i + 3 - shift] ?? 1, sub[i + 3 + shift] ?? 1, sub[i + 3 - shift * W] ?? 1) : 1)) : 0;
         for (let c = 0; c < 3; c++) sub[i + c] *= ga[c] * (Math.max(.05, am + fill * rc[c]) + rim) + gf[c] * fm * fOn;
         for (let c = 0; c < 3; c++) bg[i + c] = bg[i + c] * (1 - a) + sub[i + c];
       }

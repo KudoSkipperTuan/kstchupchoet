@@ -5,32 +5,28 @@
   const W = 230, H = 290, N = W * H, SC = 100; // 100 px = 1 đơn vị
   const Z = new Float32Array(N).fill(-9), AL = new Float32Array(N * 3), NX = new Float32Array(N), NY = new Float32Array(N), NZ = new Float32Array(N), SPEC = new Float32Array(N);
   const g = (v) => Math.exp(-v), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  function headZ(x, y) {
-    const w = .74 - .16 * ss(-.25, -1.05, y), q = 1 - (x / w) ** 2 - (y / 1.06) ** 2; if (q <= 0) return -9; const m = Math.abs(x); let z = .82 * Math.pow(q, .46);
-    z += .27 * g((x / (.075 + .05 * ss(.2, -.22, y))) ** 2) * ss(.34, -.17, y) * ss(-.31, -.21, y);          // mũi
-    z += .05 * g(((m - .1) / .05) ** 2 + ((y + .2) / .055) ** 2);                                            // cánh mũi
-    z -= .15 * g(((m - .29) / .16) ** 2 + ((y - .13) / .095) ** 2);                                          // hốc mắt
-    z += .085 * g(((m - .29) / .1) ** 2 + ((y - .11) / .06) ** 2);                                           // nhãn cầu
-    z += .05 * g(((m - .27) / .2) ** 2 + ((y - .29) / .06) ** 2);                                            // gờ mày
-    z += .06 * g(((m - .4) / .15) ** 2 + ((y + .12) / .15) ** 2);                                            // gò má
-    z += .062 * g((x / .19) ** 2 + ((y + .43) / .038) ** 2) + .07 * g((x / .16) ** 2 + ((y + .53) / .042) ** 2) - .03 * g((x / .2) ** 2 + ((y + .478) / .014) ** 2); // môi
-    z += .07 * g((x / .18) ** 2 + ((y + .8) / .1) ** 2); return z;
-  }
-  const at = (x, y) => { let z = headZ(x, y); if (y < -.7) { const nk = .1156 - x * x; if (nk > 0) z = Math.max(z, -.42 + Math.sqrt(nk)); const sh = -1.18 - .55 * x * x; if (y < sh) z = Math.max(z, -.34 + .42 * Math.sqrt(Math.max(0, Math.min(1, (sh - y) / .4)))); } return z; };
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const x = (i - W / 2) / SC, y = (H * .435 - j) / SC, k = j * W + i, z = at(x, y); Z[k] = z; if (z < -5) continue;
-    const m = Math.abs(x), hair = z > -9 && y > -.75 && (y > .62 - .55 * m * m || m > .665 - .1 * ss(.2, -.8, y)), cloth = y < -1.18 - .3 * x * x;
-    let c = [.62, .36, .23], sp = .22;
-    if (cloth) { c = [.6, .56, .5]; sp = 0; } else if (hair) { c = [.028, .02, .017]; sp = .3; } else {
-      const eye = ((m - .29) / .115) ** 2 + ((y - .11) / .047) ** 2;
-      if (eye < 1) { const ir = ((m - .29) ** 2 + (y - .115) ** 2); c = ir < .0009 ? [.008, .006, .006] : ir < .0026 ? [.055, .028, .016] : [.7, .68, .65]; sp = .9; if (eye > .8 && y > .11) c = [.03, .02, .018]; }
-      else if (((m - .28) / .19) ** 2 + ((y - .315 - (m - .28) * .06) / .028) ** 2 < 1) { c = [.06, .035, .025]; sp = 0; }
-      else if ((x / .2) ** 2 + ((y + .48) / .088) ** 2 < 1) { c = [.45, .11, .09]; sp = .35; }
+  /* Màu lấy từ nhân vật anime (figure.js), khối lấy từ bản đồ độ cao cùng tỉ lệ. */
+  const FS = .86, CX = W / 2, CY = 128, pic = document.createElement('canvas'); pic.width = W; pic.height = H;
+  const pc = pic.getContext('2d', { willReadFrequently: true }), k0 = FS / .122; pc.setTransform(k0, 0, 0, k0, CX, CY + 203 * k0);
+  window.FIG.paint(pc, { dress: 1, long: 1, flat: 1, top: '#f1ece2' });
+  const px = pc.getImageData(0, 0, W, H).data, lin = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  function height(i, j) {
+    const u = (i - CX) / FS, v = (j - CY) / FS, m = Math.abs(u), x = (i - CX) / SC; let z = -.34;
+    const w = 108 - 58 * ss(20, 122, v), q = 1 - (u / w) ** 2 - ((v + 14) / 144) ** 2; if (q > 0) z = Math.max(z, .8 * Math.pow(q, .46));
+    if (q > 0) {
+      z += .14 * g((u / (6 + 5 * ss(20, 52, v))) ** 2) * ss(-8, 50, v) * ss(66, 56, v);   // mũi
+      z -= .07 * g(((m - 41) / 25) ** 2 + ((v - 14) / 21) ** 2);                         // hốc mắt
+      z += .035 * g(((m - 54) / 20) ** 2 + ((v - 54) / 18) ** 2);                        // gò má
+      z += .035 * g((u / 17) ** 2 + ((v - 84) / 9) ** 2) + .04 * g((u / 18) ** 2 + ((v - 108) / 10) ** 2); // môi, cằm
     }
-    AL.set(c, k * 3); SPEC[k] = sp;
+    if (v > 90) { const nk = .145 - x * x; if (nk > 0) z = Math.max(z, -.42 + Math.sqrt(nk)); const y = (j - 262 - 14 * x * x) / 40; if (y > 0) z = Math.max(z, -.34 + .42 * Math.sqrt(Math.min(1, y))); }
+    return z;
   }
-  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; if (Z[k] < -5) continue; const f = (a, b) => (Z[a] < -5 || Z[b] < -5) ? 0 : (Z[a] - Z[b]) * SC / 2; let dx = f(k + 1, k - 1), dy = f(k - W, k + W); if (Z[k + 1] < -5) dx = -3; if (Z[k - 1] < -5) dx = 3; const l = Math.hypot(dx, dy, 1); NX[k] = -dx / l; NY[k] = -dy / l; NZ[k] = 1 / l; }
-
+  for (let k = 0; k < N; k++) {
+    if (px[k * 4 + 3] < 128) continue; Z[k] = height(k % W, (k / W) | 0);
+    const c = [lin(px[k * 4]) * .8, lin(px[k * 4 + 1]) * .8, lin(px[k * 4 + 2]) * .8]; AL.set(c, k * 3); SPEC[k] = c[0] < .06 ? .2 : .1;
+  }
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; if (Z[k] < -5) continue; const f = (a, b) => (Z[a] < -5 || Z[b] < -5 || Math.abs(Z[a] - Z[b]) > .25) ? 0 : (Z[a] - Z[b]) * SC / 2; let dx = f(k + 1, k - 1), dy = f(k - W, k + W); if (Z[k + 1] < -5) dx = -3; if (Z[k - 1] < -5) dx = 3; const l = Math.hypot(dx, dy, 1); NX[k] = -dx / l; NY[k] = -dy / l; NZ[k] = 1 / l; }
   /* góc 0 = phía máy ảnh, dương = bên phải khung hình, 180 = sau lưng */
   const dirv = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]; };
   function shadow(i, j, z, L) { const st = 3, x0 = i, y0 = j, dz = L[2] / SC * st; z += .018; for (let q = 1; q < 34; q++) { const x = (x0 + L[0] * st * q) | 0, y = (y0 - L[1] * st * q) | 0; if (x < 0 || y < 0 || x >= W || y >= H) return 1; z += dz; if (z > 1.25) return 1; if (Z[y * W + x] > z) return 0; } return 1; }
