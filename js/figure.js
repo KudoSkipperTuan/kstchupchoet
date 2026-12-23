@@ -99,5 +99,58 @@
   const paths = new Map();
   function paint(ctx, o) { for (const q of parts(o)) { ctx.save(); if (q.h) { ctx.translate(0, HY); ctx.scale(HS, HS); } if (q.clip) { ctx.clip(new Path2D(q.clip)); ctx.translate(0, q.dy); } let d = paths.get(q.d); if (!d) paths.set(q.d, d = new Path2D(q.d)); ctx.globalAlpha = q.o ?? 1; if (q.f) { ctx.fillStyle = q.f; ctx.fill(d); } if (q.s) { ctx.strokeStyle = q.s; ctx.lineWidth = q.w; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(d); } ctx.restore(); } }
   const headSvg = (o) => `<g transform="scale(${HS})">${head(o).map(line).join('')}</g>`;
-  window.FIG = { svg, paint, headSvg };
+  /* Người mẫu cho phòng đèn và mô phỏng: tóc đen dài rẽ ngôi, áo thun trắng, quần be ống rộng.
+     Vẽ thẳng lên canvas, cùng hệ toạ độ với paint(). Không tô bóng sẵn vì ánh sáng do trang tính. */
+  function model(c) {
+    const f = (d, s, o = 1) => { c.globalAlpha = o; c.fillStyle = s; c.fill(new Path2D(d)); c.globalAlpha = 1; };
+    const l = (d, s, w, o = 1) => { c.globalAlpha = o; c.strokeStyle = s; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(d)); c.globalAlpha = 1; };
+    const glow = (x, y, a, b, rgb, o) => { c.save(); c.translate(x, y); c.scale(a, b); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${rgb},${o})`); g.addColorStop(.5, `rgba(${rgb},${o * .5})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); };
+    const flip = (fn) => { fn(); c.save(); c.scale(-1, 1); fn(); c.restore(); };
+    const head = (fn) => { c.save(); c.translate(0, HY); c.scale(HS, HS); fn(); c.restore(); };
+    const skin = '#fbe0d1', line = '#b9786a';
+    head(() => f('M0 -138C-62 -140 -100 -104 -103 -40C-106 60 -122 260 -96 440H96C122 260 106 60 103 -40C100 -104 62 -140 0 -138Z', '#1c1617'));
+    flip(() => { f('M-17 -8C-20 -3 -19 0 -15 0H-4.6L-4.6 -8Z', '#fafafa'); l('M-18.4 -2.4H-4.8', '#cfccc8', .7); });
+    flip(() => { f('M-19 -160L-26.5 -158C-28.6 -146 -29 -134 -27 -122C-25 -114 -21 -110 -16 -107L-13 -113C-17.6 -118 -20.8 -127 -20.4 -138Z', skin); });
+    f('M-14.6 -131C-19 -114 -20.6 -96 -21.4 -70C-22.4 -40 -23.4 -20 -23.4 -4H-3C-3 -40 -2 -70 0 -92C2 -70 3 -40 3 -4H23.4C23.4 -20 22.4 -40 21.4 -70C20.6 -96 19 -114 14.6 -131Z', '#ddd0bf');
+    l('M-14.8 -126Q0 -123.4 14.8 -126M0 -125V-104Q-1 -98 0 -92M-8 -124C-9 -110 -12 -60 -13 -8M8 -124C9 -110 12 -60 13 -8M-15.6 -124Q-17 -116 -20 -110M15.6 -124Q17 -116 20 -110', '#b9a78f', .6, .75);
+    // cổ, áo thun
+    f('M-4.6 -196C-4.4 -189 -4.4 -186 -5.6 -184.4C-9 -182 -14 -181 -19 -179V-172H19V-179C14 -181 9 -182 5.6 -184.4C4.4 -186 4.4 -189 4.6 -196Z', skin);
+    l('M-2 -180.4Q-7 -182 -12 -180.6M2 -180.4Q7 -182 12 -180.6', line, .4, .4);
+    f('M-9 -182Q0 -172.6 9 -182C14 -181 18.6 -180 22 -177C26 -172 28 -164 28.5 -155L19.5 -152.5C19 -157 18 -160 17 -163C16 -152 14.6 -142 14.8 -130.6Q0 -127.4 -14.8 -130.6C-14.6 -142 -16 -152 -17 -163C-18 -160 -19 -157 -19.5 -152.5L-28.5 -155C-28 -164 -26 -172 -22 -177C-18.6 -180 -14 -181 -9 -182Z', '#f8f7f5');
+    l('M-9.6 -181.4Q0 -170.6 9.6 -181.4', '#dcd9d5', .5); l('M-17 -163Q-18 -168 -17 -173M17 -163Q18 -168 17 -173M-13 -136Q-6 -139 -3 -144M13 -137Q8 -139 5 -143', '#d3cfca', .5, .8);
+    head(() => {
+      f('M-78 -30C-80 12 -75 46 -59 76C-44 102 -19 120 0 120C19 120 44 102 59 76C75 46 80 12 78 -30C74 -90 44 -120 0 -120C-44 -120 -74 -90 -78 -30Z', skin);
+      flip(() => { glow(-46, 48, 30, 22, '243,128,122', .36); glow(-38, -6, 32, 17, '206,132,112', .2); });
+      glow(0, 58, 16, 9, '224,140,120', .22); glow(0, 106, 22, 10, '240,150,135', .16);
+      // mắt: phần trắng, tròng, mí
+      [-1, 1].forEach((m) => {
+        c.save(); c.translate(36 * m, 14); c.scale(1.16 * m, 1.2);
+        const eye = 'M-20 4C-13 -11 6 -14.5 21 -2C14 10 -8 13 -20 4Z';
+        f(eye, '#fdf9f7'); c.save(); c.clip(new Path2D(eye));
+        const g = c.createRadialGradient(0, 4, 1, 0, -1, 12); g.addColorStop(0, '#7a5140'); g.addColorStop(.6, '#4d3028'); g.addColorStop(1, '#24160f'); c.fillStyle = g; c.beginPath(); c.arc(0, -1, 12, 0, 7); c.fill();
+        f(el(0, -1, 5, 5), '#120a08'); f('M-22 -16H24V-6Q2 -13 -22 1Z', '#5a3a34', .3); c.restore();
+        f(el(-4 * m, -5.4, 3.1, 3.1), '#fff'); f(el(4.4 * m, 4, 1.5, 1.5), '#fff', .8);
+        f('M-21.6 5.4C-14 -12.4 6 -17.4 22 -4.4L27.6 -6.4Q25 -2.2 20.6 -1C8 -11.6 -10 -9.6 -21.6 5.4Z', '#2b1b19');
+        l('M14 -10.6L18.4 -15M18.6 -7.8L24 -11.6M8 -12.8L10.6 -17', '#2b1b19', 1.1, .85);
+        l('M-16 -8.6C-8 -17.4 9 -18.6 21 -9.6', '#b4735f', 1.2, .5); l('M-15 8.4C-6 13.4 8 12.4 18 3.6', '#a56a5a', 1.2, .55);
+        f('M-18 -25C-6 -30.6 9 -31.4 24 -24C11 -27 -5 -26 -17 -20.4C-20 -20.4 -20 -24 -18 -25Z', '#5a4640', .7);
+        c.restore();
+      });
+      // mũi, môi
+      c.save(); c.translate(0, 9); c.scale(.92, .9);
+      l('M-10.4 48.6Q-9.6 54 -5 53.2M10.4 48.6Q9.6 54 5 53.2', line, 1.7, .75); l('M-4 54.4Q0 57.2 4 54.4', line, 1.4, .55); glow(0, 41, 6, 9, '255,255,255', .4);
+      f('M-23 75.6C-14 70.6 -6 68.2 0 71C6 68.2 14 70.6 23 75.6C12 78.4 6 77.4 0 78.4C-6 77.4 -12 78.4 -23 75.6Z', '#e0837f'); f('M-21.6 76.4C-10 79 10 79 21.6 76.4C15 87 8 90.4 0 90.4C-8 90.4 -15 87 -21.6 76.4Z', '#ee9a97');
+      l('M-27 71.6Q-14 78.6 0 77.8Q14 78.6 27 71.6', '#a9525a', 1.4, .8); glow(0, 84.6, 12, 3.4, '255,255,255', .6); c.restore();
+      // tóc trước: hai mái rẽ ngôi
+      const g = c.createLinearGradient(0, -140, 0, 440); g.addColorStop(0, '#30262a'); g.addColorStop(.25, '#241c1e'); g.addColorStop(1, '#191314');
+      const L = 'M9 -139C-58 -147 -102 -104 -106 -36C-110 70 -146 280 -118 440C-102 462 -80 456 -70 436C-56 330 -88 180 -87 78C-87 40 -86 4 -78 -22C-70 -50 -34 -72 11 -94Z', R = 'M7 -139C64 -147 102 -104 106 -36C109 40 126 150 110 236C108 206 100 180 95 150C88 120 88 100 87 74C87 40 87 6 81 -20C73 -48 46 -70 9 -94Z';
+      f(R, g); f(L, g); f(el(9, -96, 13, 10), '#241c1e');
+      for (const m of [-1, 1]) for (let k = 0; k < 8; k++) { const t = k / 7.6 + .04, X = (v) => (8 + v * m).toFixed(1), y = (v) => v.toFixed(1); l(`M8 ${y(-95 - 43 * t)}C${X(34 + 26 * t)} ${y(-84 - 56 * t)} ${X(78 + 20 * t)} ${y(-52 - 34 * t)} ${X(84 + 18 * t)} ${y(24 - 50 * t)}` + (m < 0 ? `C${X(90 + 22 * t)} 130 ${X(76 + 54 * t)} 300 ${X(82 + 34 * t)} 432` : `C${X(88 + 16 * t)} 80 ${X(88 + 22 * t)} 120 ${X(98 + 14 * t)} 176`), k % 3 ? '#54444a' : '#0f0b0c', k % 2 ? 1.2 : 2, .38); }
+      l('M-74 -78C-52 -108 -30 -118 -6 -122M84 -76C66 -106 44 -118 22 -122', '#8a7478', 7, .16);
+      // mái thưa: từng lọn nhọn dần
+      f('M10 -96C-20 -86 -46 -66 -58 -22C-46 -52 -22 -72 12 -88ZM8 -95C-10 -82 -28 -62 -34 -28C-24 -56 -8 -74 14 -88ZM8 -96C34 -86 56 -66 66 -20C54 -50 34 -72 6 -88ZM6 -95C24 -82 40 -62 45 -32C36 -58 22 -74 2 -88Z', '#241c1e', .82);
+      f('M-78 -20C-80 20 -74 50 -66 82C-82 60 -90 20 -87 -20ZM80 -18C82 20 77 50 69 80C84 60 92 20 88 -20Z', '#241c1e', .9);
+    });
+  }
+  window.FIG = { svg, paint, model, headSvg };
 })();

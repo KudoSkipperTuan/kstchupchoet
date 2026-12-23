@@ -77,7 +77,7 @@
     if (name !== 'xanh') { R(-9, 2.95 + .7, 18, .02, '#33251d'); }
     [[-1.9, 3.1], [-.65, 2.85], [.75, 2.9], [2, 3.15]].forEach(([x, y], i) => { E(x, y, .19, .18, ['#d8402c', '#e3a93a', '#d8402c', '#3f8a7a'][i]); R(x - .01, y - .42, .02, .25, '#c9a227'); });
   }
-  function paintPerson(p) { const k = 1.64 / 220; cx.setTransform(p * k, 0, 0, p * k, W / 2, H / 2 + CAMY * p); window.FIG.paint(cx, { dress: 1, long: 1, top: '#f1ece2', bot: '#e6dfd2' }); }
+  function paintPerson(p) { const k = 1.64 / 220; cx.setTransform(p * k, 0, 0, p * k, W / 2, H / 2 + CAMY * p); window.FIG.model(cx); }
   function paintFg(p) { world(p); for (let i = 0; i < 6; i++) { cx.save(); cx.translate(-.3 + i * .022, 1.18 + i * .055); cx.rotate(-.5 + i * .33); E(.05, 0, .075, .02, i % 2 ? '#4f8a45' : '#6aa352'); cx.restore(); } E(-.19, 1.27, .03, .028, '#e4576a'); E(-.24, 1.42, .026, .025, '#e4576a'); }
 
   const LIGHTS = {
