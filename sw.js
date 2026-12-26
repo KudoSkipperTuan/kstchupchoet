@@ -1,7 +1,7 @@
 /* Lưu trang để xem khi mất mạng. Có mạng thì luôn lấy bản mới. */
-const C = 'canh-quay-4';
-const PICS = 'chua lang langnghe lehoi disan bien vinh nui ruong doiche songnuoc sen mua tinhyeu aodai phoco phodem kientruc nhatho noithat amthuc laodong sukien rung dinh thac cuoi sanpham thethao dongvat'.split(' ').map((n) => `img/${n}.jpg`);
-const CORE = ['./', 'css/style.css', 'icon.svg', 'manifest.webmanifest', ...['photos', 'figure', 'scenes', 'topics', 'know', 'doll', 'sim', 'light', 'app'].map((n) => `js/${n}.js`)];
+const C = 'canh-quay-5';
+const PICS = 'chua lang langnghe lehoi disan bien vinh nui ruong doiche songnuoc sen mua tinhyeu aodai phoco phodem kientruc nhatho noithat amthuc laodong sukien rung dinh thac cuoi sanpham thethao dongvat'.split(' ').concat('aodai aodainam baba tuthan cophuc mong cuoi vest maxi duongpho thethao kyyeu'.split(' ').map((n) => 'dang-' + n)).map((n) => `img/${n}.jpg`);
+const CORE = ['./', 'css/style.css', 'icon.svg', 'manifest.webmanifest', ...['photos', 'figure', 'scenes', 'topics', 'know', 'outfits', 'cues', 'doll', 'sim', 'light', 'app'].map((n) => `js/${n}.js`)];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(C).then(async (c) => { await c.addAll(CORE); await Promise.allSettled(PICS.map((p) => c.add(p))); }).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('canh-quay-') && k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
